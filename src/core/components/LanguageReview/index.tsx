@@ -8,7 +8,6 @@ import AutocompleteUserSearch from "./AutocompleteUserSearch";
 import { ExternalServices } from "./index.constants";
 import { Service } from "./index.structures";
 import { Review, ReviewUser } from "./index.types";
-import { getOwner } from "./index.utils";
 
 export default function LanguageReview({
   owner,
@@ -21,10 +20,8 @@ export default function LanguageReview({
   setEnableReviewButton,
   selectedUsers,
   setSelectedUsers,
-  users,
   selectedLanguage,
 }: UseLanguageReviewOutput & {
-  users: ReviewUser[];
   selectedLanguage: Language;
 }) {
   const { user } = useSession();
@@ -44,9 +41,9 @@ export default function LanguageReview({
       )
       .then(({ data }) => {
         const review: Review = data;
-        const owner = getOwner({ users, languageReview: review });
+        // The owner of a new review is the account of the session
         setReview(review);
-        setOwner(owner);
+        setOwner({ id: user.id, name: user.name, email: user.email });
         setSelectedUsers([]);
         setEnableReview(true);
         setEnableReviewButton(false);
@@ -85,10 +82,7 @@ export default function LanguageReview({
       )}
       {enableReview && (
         <>
-          <AutocompleteUserSearch
-            users={users}
-            onClick={handleAutocompleteClick}
-          />
+          <AutocompleteUserSearch onClick={handleAutocompleteClick} />
           {!!selectedUsers.length && (
             <>
               <div className="mt-3">

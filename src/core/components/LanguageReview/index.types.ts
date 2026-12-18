@@ -22,9 +22,10 @@ export interface Review {
   comments: Comment[];
 }
 
+// An account as the reviews service gives it: the address only when it was
+// asked for (the reviewers are known by their address)
 export interface ReviewUser {
   id: string;
-  user: string;
   name: string;
-  email: string;
+  email?: string;
 }

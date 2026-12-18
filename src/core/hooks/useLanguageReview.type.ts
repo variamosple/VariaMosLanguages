@@ -3,7 +3,6 @@ import { Comment, Review, ReviewUser } from "../components/LanguageReview/index.
 
 export interface UseLanguageReviewProps {
   selectedLanguage: Language;
-  users: ReviewUser[];
 }
 
 export interface UseLanguageReviewOutput {

@@ -7,7 +7,6 @@ import LanguagePageLayout from "../../components/LanguagePageLayout";
 import LanguageReview from "../../components/LanguageReview";
 import LanguageContextProvider from "../../context/LanguageContext/LanguageContextProvider";
 import useLanguageReview from "../../hooks/useLanguageReview";
-import useUsers from "../../hooks/useUsers";
 
 export default function LanguagePage() {
   const [language, setLanguage] = useState<Language | null>(null);
@@ -17,7 +16,6 @@ export default function LanguagePage() {
     display: "none",
   });
 
-  const users = useUsers();
   const {
     review,
     setReview,
@@ -32,7 +30,6 @@ export default function LanguagePage() {
     setComment,
   } = useLanguageReview({
     selectedLanguage: language,
-    users,
   });
 
   const setEditLanguage = (edit) => {
@@ -85,7 +82,6 @@ export default function LanguagePage() {
               setEnableReviewButton,
               selectedUsers,
               setSelectedUsers,
-              users,
               selectedLanguage: language,
             }}
           />

@@ -6,6 +6,7 @@ import {
   getOwner,
   getReviewers,
 } from "../components/LanguageReview/index.utils";
+import { fetchReviews, lookupUsers } from "./reviewsApi";
 import { joinPath } from "../utils/PathUtils";
 import {
   UseLanguageReviewOutput,
@@ -14,7 +15,6 @@ import {
 
 export default function useLanguageReview({
   selectedLanguage,
-  users,
 }: UseLanguageReviewProps): UseLanguageReviewOutput {
   const [owner, setOwner] = useState<ReviewUser>(null);
   const [review, setReview] = useState<Review | null>(null);
@@ -32,8 +32,6 @@ export default function useLanguageReview({
     }
 
     const servicePath = joinPath(
-      process.env.REACT_APP_URLBACKENDLANGUAGEREVIEWS ||
-        ExternalServices.LanguageReviewDomain,
       ExternalServices.LanguageReviewsContext,
       ExternalServices.LanguageResource,
       String(selectedLanguage.id)
@@ -41,11 +39,10 @@ export default function useLanguageReview({
 
     const fetchData = async () => {
       try {
-        const response = await fetch(servicePath);
+        const response = await fetchReviews(servicePath);
         const data = await response.json();
 
         const languageReview: Review = data;
-        const owner = getOwner({ users, languageReview });
 
         if (selectedLanguage && !languageReview) {
           setReview(null);
@@ -55,6 +52,15 @@ export default function useLanguageReview({
           return;
         }
 
+        // Only the accounts shown: the owner, by identifier, and the
+        // reviewers, by address
+        const users = await lookupUsers({
+          ids: [languageReview.languageOwner],
+          emails: (languageReview.reviewers || []).map(
+            (reviewer) => reviewer.email
+          ),
+        });
+        const owner = getOwner({ users, languageReview });
         const reviewers = getReviewers({ users, languageReview });
 
         setReview(languageReview);
@@ -77,7 +83,6 @@ export default function useLanguageReview({
     setEnableReviewButton,
     setReview,
     setSelectedUsers,
-    users,
     comment,
   ]);
 
