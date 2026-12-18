@@ -1,30 +1,43 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Form, FormControl, ListGroup } from "react-bootstrap";
 import { PersonCircle } from "react-bootstrap-icons";
+import { searchUsers, SEARCH_MIN_LENGTH } from "../../hooks/reviewsApi";
 import { ReviewUser } from "./index.types";
 
+// Wait for the typing to pause before asking the service
+const SEARCH_DELAY_MS = 300;
+
 export default function AutocompleteUserSearch({
-  users,
   onClick,
 }: {
-  users: ReviewUser[];
   onClick?: (event: any) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
+  const [results, setResults] = useState<ReviewUser[]>([]);
+
+  // The service searches the accounts by name, from 3 characters: the page
+  // no longer holds the list of every account
+  useEffect(() => {
+    if (query.trim().length < SEARCH_MIN_LENGTH) {
+      setResults([]);
+      return;
+    }
+
+    let current = true;
+    const timer = setTimeout(() => {
+      searchUsers(query)
+        .then((users) => current && setResults(users))
+        .catch(() => current && setResults([]));
+    }, SEARCH_DELAY_MS);
+
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const handleChange = (event) => {
-    const query = event.target.value;
-    setQuery(query);
-
-    const filteredUsers = users.filter((user) => {
-      if (!query.toLowerCase()) {
-        return false;
-      }
-      return user.name.toLowerCase().includes(query.toLowerCase());
-    });
-
-    setResults(filteredUsers);
+    setQuery(event.target.value);
   };
 
   const handleClick = (user: ReviewUser) => () => {
