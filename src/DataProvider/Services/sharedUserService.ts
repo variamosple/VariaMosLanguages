@@ -48,8 +48,7 @@ export async function queryAllUsers(filter: UsersFilter): Promise<ResponseModel<
     const params = {
         pageNumber: filter.pageNumber || 1,
         pageSize: filter.pageSize || 10,
-        name: filter.name || null,
-        email: filter.email || null,
+        name: filter.name?.trim() || null,
     };
     
     return LANGUAGES_CLIENT.get(`/v2/users/${filter.languageId}`, { params })

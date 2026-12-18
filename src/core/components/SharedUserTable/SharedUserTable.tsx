@@ -28,7 +28,6 @@ export const SharedUserTable: React.FC<SharedUserTableProps> = ({
                     <thead>
                         <tr>
                             <th>Share with</th>
-                            <th>Email</th>
                             {isOwner && <th className="text-center">Actions</th>}
                         </tr>
                     </thead>
@@ -36,7 +35,6 @@ export const SharedUserTable: React.FC<SharedUserTableProps> = ({
                         {users.map((user) => (
                             <tr key={user.id}>
                                 <td>{user.name}</td>
-                                <td>{user.email}</td>
                                 {isOwner && <td className="text-center">
                                     <Button
                                         className="btn btn-danger"
