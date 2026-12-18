@@ -45,7 +45,6 @@ export const UsersList: FC<UsersListProps> = ({
         <thead>
           <tr>
             <th>Name</th>
-            <th>Email</th>
             <th className="text-center">Actions</th>
           </tr>
         </thead>
@@ -53,7 +52,6 @@ export const UsersList: FC<UsersListProps> = ({
           {users.map((user, index) => (
             <tr key={index}>
               <td>{user.name}</td>
-              <td>{user.email}</td>
               <td className="text-center">
                 <Button
                   variant="primary"

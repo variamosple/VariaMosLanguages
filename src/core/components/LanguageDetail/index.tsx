@@ -69,8 +69,13 @@ export default function LanguageDetail({
   const [sharedUsers, setSharedUsers] = useState<User[]>([]);
 
   async function loadSharedUsers(): Promise<void> {
-    const response = await querySharedUsers(language?.id!);
-    setSharedUsers(response.data);
+    if (!language?.id) {
+      setSharedUsers([]);
+      return;
+    }
+    const response = await querySharedUsers(language.id);
+    // Refused (403) for an account that is neither owner nor collaborator.
+    setSharedUsers(response.data ?? []);
   };
 
   const handleShareUser = async (userId: string, languageId: number) => {

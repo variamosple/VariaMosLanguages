@@ -2,12 +2,18 @@ import {
   usePaginatedQuery,
   withPageVisit,
 } from "@variamosple/variamos-components";
-import { useEffect } from "react";
-import { Spinner } from "react-bootstrap";
+import { useState } from "react";
+import { Alert, Spinner } from "react-bootstrap";
 import { queryAllUsers, UsersFilter } from "../../../DataProvider/Services/sharedUserService";
 import { User } from "../../../Domain/ProductLineEngineering/Entities/User";
 import { SearchForm } from "../SearchForm";
 import { UsersList } from "./UsersList";
+
+/** The service answers a search of 3 characters or more, never a full list. */
+export const MIN_SEARCH_LENGTH = 3;
+
+const searchable = (name?: string) =>
+  (name?.trim().length ?? 0) >= MIN_SEARCH_LENGTH;
 
 export interface UsersContainerProps {
   languageId: number;
@@ -18,6 +24,7 @@ function UsersContainerComponent({
   languageId,
   onShareUser,
 }: UsersContainerProps): JSX.Element {
+  const [search, setSearch] = useState("");
 
   const {
     data: users,
@@ -32,32 +39,34 @@ function UsersContainerComponent({
     initialFilter: new UsersFilter(languageId, undefined, undefined, 1, 10),
   });
 
-  const onReset = () => {
-    loadUsers(new UsersFilter(languageId, undefined, undefined, 1, 10));
-  };
-
-  const onSubmit = (name: string) => {
+  const searchFor = (name: string) =>
     loadUsers(
       Object.assign(new UsersFilter(languageId, undefined, undefined, 1, 10), {
         ...usersFilter,
-        name,
+        name: name.trim(),
         pageNumber: 1,
       })
     );
+
+  const onReset = () => {
+    setSearch("");
+  };
+
+  const onSubmit = (name: string = "") => {
+    setSearch(name);
+    if (searchable(name)) {
+      searchFor(name);
+    }
   };
 
   const handleShareUser = async (userId: string, languageId: number) => {
     if (onShareUser) {
       await onShareUser(userId, languageId);
-      loadUsers(new UsersFilter(languageId, undefined, undefined, 1, 10));
+      if (searchable(search)) {
+        searchFor(search);
+      }
     }
   };
-
-  useEffect(() => {
-    if (languageId) {
-      loadUsers(new UsersFilter(languageId, undefined, undefined, 1, 10));
-    }
-  }, [loadUsers, languageId]);
 
   return (
     <div>
@@ -67,7 +76,14 @@ function UsersContainerComponent({
         onSubmit={onSubmit}
       />
 
-      {isLoading && (
+      {!searchable(search) && (
+        <Alert variant="info">
+          Type at least {MIN_SEARCH_LENGTH} characters of a name to find an
+          account.
+        </Alert>
+      )}
+
+      {searchable(search) && isLoading && (
         <div className="w-100 text-center">
           <Spinner
             animation="border"
@@ -80,7 +96,7 @@ function UsersContainerComponent({
         </div>
       )}
 
-      {!isLoading && (
+      {searchable(search) && !isLoading && (
         <UsersList
           users={users}
           languageId={languageId}
