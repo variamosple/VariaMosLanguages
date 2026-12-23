@@ -16,6 +16,7 @@ function Layout({ children }) {
           logoUrl={VariaMosLogo}
           logoAlt="VariaMos logo"
           signInUrl={AppConfig.LOGIN_URL}
+          adminApiUrl={AppConfig.ADMIN_API_URL}
         />
       </MenuContextProvider>
       <div>{children}</div>
