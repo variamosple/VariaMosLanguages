@@ -1,13 +1,8 @@
-import axios, { AxiosRequestConfig } from "axios";
+import axios from "axios";
 import { AppConfig } from "./AppConfig";
 
-const authInterceptor = (config: AxiosRequestConfig) => {
-  const token = localStorage.getItem("authToken");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-};
+// The session travels only in the httpOnly cookie of the admin
+// (withCredentials): nothing of it is read from the browser storage.
 
 export const ADMIN_CLIENT = axios.create({
   baseURL: AppConfig.ADMIN_API_URL,
@@ -15,12 +10,8 @@ export const ADMIN_CLIENT = axios.create({
   withCredentials: true,
 });
 
-ADMIN_CLIENT.interceptors.request.use(authInterceptor);
-
 export const LANGUAGES_CLIENT = axios.create({
   baseURL: AppConfig.LANGUAGES_API_URL,
   timeout: 30000,
   withCredentials: true,
 });
-
-LANGUAGES_CLIENT.interceptors.request.use(authInterceptor);

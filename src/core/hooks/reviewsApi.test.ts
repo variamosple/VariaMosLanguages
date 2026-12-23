@@ -17,14 +17,13 @@ describe("reviewsApi", () => {
     delete process.env.REACT_APP_URLBACKENDLANGUAGEREVIEWS;
   });
 
-  it("asks only for the owner and the reviewers, with the session", async () => {
+  it("asks only for the owner and the reviewers, with the session cookie only", async () => {
     await lookupUsers({ ids: ["u1"], emails: ["a@example.org", ""] });
 
     expect(fetchMock).toHaveBeenCalledWith(
       "https://app.example.org/vms_language_reviews/users?id=u1&email=a%40example.org",
       {
         credentials: "same-origin",
-        headers: { Authorization: "Bearer session-token" },
       }
     );
   });
@@ -43,7 +42,6 @@ describe("reviewsApi", () => {
       "https://app.example.org/vms_language_reviews/users?search=ana",
       {
         credentials: "same-origin",
-        headers: { Authorization: "Bearer session-token" },
       }
     );
   });

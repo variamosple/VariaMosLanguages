@@ -10,19 +10,12 @@ const REVIEWS_URL = () =>
 
 // The reviews service needs a session on every route but /health (EV-113).
 // It reads the session as the languages service does: the authToken cookie,
-// sent because the service is on the same site, then the Authorization
-// header when a token is stored (as AxiosConfig does)
-export function sessionHeaders(): Record<string, string> {
-  const token = localStorage.getItem("authToken");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
+// sent because the service is on the same site
 export function fetchReviews(path: string, query?: URLSearchParams) {
   const url = joinPath(REVIEWS_URL(), path);
   const search = query?.toString();
   return fetch(search ? `${url}?${search}` : url, {
     credentials: "same-origin",
-    headers: sessionHeaders(),
   });
 }
 
