@@ -14,7 +14,6 @@ import { Property } from "../../Domain/ProductLineEngineering/Entities/Property"
 import { Relationship } from "../../Domain/ProductLineEngineering/Entities/Relationship";
 import LanguageUseCases from "../../Domain/ProductLineEngineering/UseCases/LanguageUseCases";
 import { default as ProjectManager, default as ProjectUseCases } from "../../Domain/ProductLineEngineering/UseCases/ProjectUseCases";
-import RestrictionsUseCases from "../../Domain/ProductLineEngineering/UseCases/RestrictionsUseCases";
 import _config from "../../Infraestructure/config.json";
 import { LanguagesDetailEventArg } from "./Events/LanguagesDetailEventArg";
 import { NewAdaptationEventArg } from "./Events/NewAdaptationEventArg";
@@ -30,8 +29,6 @@ export default class ProjectService {
   private graph: any;
   private projectManager: ProjectManager = new ProjectManager();
   private languageUseCases: LanguageUseCases = new LanguageUseCases();
-  private restrictionsUseCases: RestrictionsUseCases =
-    new RestrictionsUseCases();
 
   private utils: Utils = new Utils();
 
@@ -424,18 +421,6 @@ export default class ProjectService {
 
   getLanguagesDetail(): Language[] {
     return this.languageUseCases.getLanguagesDetail();
-  }
-
-  applyRestrictions(callback: any, model: Model) {
-    let languageByName: Language = this.languageUseCases.getLanguageByName(
-      model.type,
-      this._languages
-    );
-
-    let restrictions: any =
-      this.restrictionsUseCases.getRestrictions(languageByName);
-
-    this.restrictionsUseCases.applyRestrictions(callback, model, restrictions);
   }
 
   getLanguagesDetailCll(callback: any) {
