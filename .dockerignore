@@ -11,3 +11,6 @@ coverage
 .env.*
 *.pem
 *.key
+# Access notes and remote desktop files: public/ is copied into the site
+**/accesDataBase.txt
+**/*.ica
