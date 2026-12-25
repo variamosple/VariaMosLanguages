@@ -1,13 +1,12 @@
 import { useSession } from "@variamosple/variamos-components";
-import axios from "axios";
+import * as alertify from "alertifyjs";
 import { Button, ListGroup } from "react-bootstrap";
 import { People, PersonGear } from "react-bootstrap-icons";
 import { Language } from "../../../Domain/ProductLineEngineering/Entities/Language";
 import { UseLanguageReviewOutput } from "../../hooks/useLanguageReview.type";
+import { addReviewer, createReview } from "../../hooks/reviewsApi";
 import AutocompleteUserSearch from "./AutocompleteUserSearch";
-import { ExternalServices } from "./index.constants";
-import { Service } from "./index.structures";
-import { Review, ReviewUser } from "./index.types";
+import { ReviewUser } from "./index.types";
 
 export default function LanguageReview({
   owner,
@@ -26,43 +25,40 @@ export default function LanguageReview({
 }) {
   const { user } = useSession();
 
-  const handleStartReviewClick = () => {
-    axios
-      .post(
-        Service(ExternalServices.LanguageReviewDomain).getAll(
-          ExternalServices.LanguageReviewsContext
-        ),
-        {
-          languageId: selectedLanguage.id,
-          status: "review",
-          languageOwner: user.id,
-          languageOwnerEmail: user.email,
-        }
-      )
-      .then(({ data }) => {
-        const review: Review = data;
-        // The owner of a new review is the account of the session
-        setReview(review);
-        setOwner({ id: user.id, name: user.name, email: user.email });
-        setSelectedUsers([]);
-        setEnableReview(true);
-        setEnableReviewButton(false);
+  const handleStartReviewClick = async () => {
+    try {
+      const review = await createReview({
+        languageId: selectedLanguage.id,
+        status: "review",
+        languageOwner: user.id,
+        languageOwnerEmail: user.email,
       });
+      // The owner of a new review is the account of the session
+      setReview(review);
+      setOwner({ id: user.id, name: user.name, email: user.email });
+      setSelectedUsers([]);
+      setEnableReview(true);
+      setEnableReviewButton(false);
+    } catch (error) {
+      console.error("Error starting the review:", error);
+      alertify.error("The review could not be started. Please try again.");
+    }
   };
 
-  const handleAutocompleteClick = (user: ReviewUser) => {
-    const serviceUrl = Service(ExternalServices.LanguageReviewDomain).post(
-      ExternalServices.ReviewersResource
-    );
+  const handleAutocompleteClick = async (user: ReviewUser) => {
+    // A search by name gives no address, and a reviewer is known by it
+    if (!user.email) {
+      alertify.error("To add this reviewer, type their full e-mail address.");
+      return;
+    }
 
-    axios
-      .post(serviceUrl, {
-        email: user.email,
-        languageReview: review.id,
-      })
-      .then(() => {
-        setSelectedUsers([...selectedUsers, user]);
-      });
+    try {
+      await addReviewer(review.id, user.email);
+      setSelectedUsers([...selectedUsers, user]);
+    } catch (error) {
+      console.error("Error adding the reviewer:", error);
+      alertify.error("The reviewer could not be added. Please try again.");
+    }
   };
 
   if (!selectedLanguage) {

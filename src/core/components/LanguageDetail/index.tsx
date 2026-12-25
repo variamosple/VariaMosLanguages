@@ -58,6 +58,7 @@ export default function LanguageDetail({
   const [languageOwner, setLanguageOwner] = useState(String());
   const [languageType, setLanguageType] = useState(String());
   const [commentContent, setCommentContent] = useState(String());
+  const [savingComment, setSavingComment] = useState(false);
   const { saveComment } = useComment({ setComment });
   const { setCreatingMode } = useLanguageContext();
   const [sharedUserModal, setSharedUserModal] = useState(false);
@@ -443,17 +444,25 @@ export default function LanguageDetail({
             </Form.Group>
             <Button
               variant="primary"
-              disabled={!commentContent}
-              onClick={() => {
+              disabled={!review || !commentContent || savingComment}
+              onClick={async () => {
                 const comment: CommentType = {
                   content: commentContent,
                   date: getFormattedDate(),
                   status: COMMENT_STATUS_OPEN,
-                  authorName: "Julian Murillo",
+                  authorName: user.name,
                   languageReview: review.id,
                 };
-                setCommentContent(String());
-                saveComment(comment);
+                setSavingComment(true);
+                try {
+                  await saveComment(comment);
+                  setCommentContent(String());
+                } catch (error) {
+                  console.error("Error saving the comment:", error);
+                  alertify.error("The comment could not be saved. Please try again.");
+                } finally {
+                  setSavingComment(false);
+                }
               }}
             >
               Add Comment
