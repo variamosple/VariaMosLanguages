@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Form, FormControl, ListGroup } from "react-bootstrap";
 import { PersonCircle } from "react-bootstrap-icons";
-import { searchUsers, SEARCH_MIN_LENGTH } from "../../hooks/reviewsApi";
+import { findReviewers, SEARCH_MIN_LENGTH } from "../../hooks/reviewsApi";
 import { ReviewUser } from "./index.types";
 
 // Wait for the typing to pause before asking the service
@@ -15,8 +15,8 @@ export default function AutocompleteUserSearch({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ReviewUser[]>([]);
 
-  // The service searches the accounts by name, from 3 characters: the page
-  // no longer holds the list of every account
+  // The service searches the accounts by name, from 3 characters, or by full
+  // e-mail address: the page no longer holds the list of every account
   useEffect(() => {
     if (query.trim().length < SEARCH_MIN_LENGTH) {
       setResults([]);
@@ -25,7 +25,7 @@ export default function AutocompleteUserSearch({
 
     let current = true;
     const timer = setTimeout(() => {
-      searchUsers(query)
+      findReviewers(query)
         .then((users) => current && setResults(users))
         .catch(() => current && setResults([]));
     }, SEARCH_DELAY_MS);
@@ -47,10 +47,10 @@ export default function AutocompleteUserSearch({
   };
 
   return (
-    <Form className="mt-3">
+    <Form className="mt-3" onSubmit={(event) => event.preventDefault()}>
       <FormControl
         type="text"
-        placeholder="Search for reviewers"
+        placeholder="Search for reviewers by name or e-mail address"
         value={query}
         onChange={handleChange}
       />

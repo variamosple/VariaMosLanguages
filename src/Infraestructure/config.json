@@ -1,10 +1,7 @@
 {
   "version": "4.25.01.30.15",
-  "_comment_urlBackEndLanguage": "http://vmos.local:30002",
-  "urlBackEndLanguage": "https://variamos-ms-languages2024.azurewebsites.net",
   "_comment.environment": "The environments available are development and production",
   "environment": "development",
   "urlVariamosDocumentation": "https://github.com/variamosple/VariaMosPLE/wiki",
-  "urlVariamosLangDocumentation": "https://github.com/variamosple/VariaMosPLE/wiki/Language-definition",
-  "url_svg2xmlService" : "https://variamos-ms-svg2xml.azurewebsites.net/api/convert"
+  "urlVariamosLangDocumentation": "https://github.com/variamosple/VariaMosPLE/wiki/Language-definition"
 }

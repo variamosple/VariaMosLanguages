@@ -1,13 +1,11 @@
 import { useSession } from "@variamosple/variamos-components";
 import { useEffect, useState } from "react";
-import { ExternalServices } from "../components/LanguageReview/index.constants";
 import { Review, ReviewUser } from "../components/LanguageReview/index.types";
 import {
   getOwner,
   getReviewers,
 } from "../components/LanguageReview/index.utils";
-import { fetchReviews, lookupUsers } from "./reviewsApi";
-import { joinPath } from "../utils/PathUtils";
+import { fetchLanguageReview, lookupUsers } from "./reviewsApi";
 import {
   UseLanguageReviewOutput,
   UseLanguageReviewProps,
@@ -31,20 +29,11 @@ export default function useLanguageReview({
       return;
     }
 
-    const servicePath = joinPath(
-      ExternalServices.LanguageReviewsContext,
-      ExternalServices.LanguageResource,
-      String(selectedLanguage.id)
-    );
-
     const fetchData = async () => {
       try {
-        const response = await fetchReviews(servicePath);
-        const data = await response.json();
+        const languageReview = await fetchLanguageReview(selectedLanguage.id);
 
-        const languageReview: Review = data;
-
-        if (selectedLanguage && !languageReview) {
+        if (!languageReview) {
           setReview(null);
           setEnableReview(false);
           setEnableReviewButton(true);
@@ -69,9 +58,12 @@ export default function useLanguageReview({
         setEnableReviewButton(false);
         setOwner(owner);
       } catch (error) {
-        console.log(
-          `Error trying to connect to the ${servicePath} service. Error ${error}`
-        );
+        // Never keep the review of the language opened before
+        setReview(null);
+        setEnableReview(false);
+        setEnableReviewButton(false);
+        setOwner(null);
+        console.error("Error reading the review of the language:", error);
       }
     };
 

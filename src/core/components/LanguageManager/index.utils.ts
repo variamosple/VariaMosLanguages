@@ -1,10 +1,8 @@
-import config from "../../../Infraestructure/config.json";
-
-const URL_BACKEND_LANGUAGE = process.env.REACT_APP_URLBACKENDLANGUAGE || config.urlBackEndLanguage;
+import { AppConfig } from "../../../Infraestructure/AppConfig";
 
 export function getServiceUrl(...services) {
   const service = services.join("/")
-  return [URL_BACKEND_LANGUAGE, service].join("/");
+  return [AppConfig.LANGUAGES_API_URL, service].join("/");
 }
 
 export function sortAphabetically(a, b) {
