@@ -26,3 +26,7 @@ yarn-error.log*
 
 # stryker temp files
 .stryker-tmp
+
+# access notes and remote desktop files: never in the repository
+accesDataBase.txt
+*.ica
