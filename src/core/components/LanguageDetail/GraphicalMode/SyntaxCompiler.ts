@@ -60,7 +60,7 @@ function removeEmptyValues(value: any): any {
 // undefined, not NaN: JSON.stringify writes NaN as null, which the editor of
 // models reads as a bound of zero.
 function toInteger(value: any): number | undefined {
-  const integer = parseInt(value, 10);
+  const integer = Number.parseInt(value, 10);
   return Number.isNaN(integer) ? undefined : integer;
 }
 
