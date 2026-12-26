@@ -1,4 +1,4 @@
-export function formatCode(code: string) {
+export function formatCode(code: unknown) {
   return code ? JSON.stringify(code, null, "  ") : "{}";
 }
 

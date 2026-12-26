@@ -18,6 +18,8 @@ export default function LanguageContextProvider({ children }) {
     parent_child: [],
     quantity_element: [],
   });
+  // Why the Graphical mode could not be used for the open language, if so.
+  const [graphicalModeError, setGraphicalModeError] = useState("");
 
   const default_value = {
     creatingMode,
@@ -34,6 +36,8 @@ export default function LanguageContextProvider({ children }) {
     setConcreteSyntax,
     semantics,
     setSemantics,
+    graphicalModeError,
+    setGraphicalModeError,
   };
 
   return (

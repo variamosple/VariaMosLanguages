@@ -1,5 +1,5 @@
 import { useSession } from "@variamosple/variamos-components";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {  Alert,Button,Form,InputGroup,ListGroup,Spinner,Container,Row } from "react-bootstrap";
 import Comment from "./Comment/Comment";
 import { capitalize, formatCode, getFormattedDate } from "./index.utils";
@@ -14,6 +14,7 @@ import {
 } from "./GraphicalMode/SyntaxCompiler";
 import TextualMode from "./TextualMode/TextualMode";
 import GraphicalMode from "./GraphicalMode/GraphicalMode";
+import GraphicalModeBoundary from "./GraphicalMode/GraphicalModeBoundary";
 import { Comment as CommentType } from "../LanguageReview/index.types";
 import { useComment } from "../../hooks/useComment";
 import { useLanguageContext, CreatingMode } from "../../context/LanguageContext/LanguageContextProvider";
@@ -111,7 +112,16 @@ export default function LanguageDetail({
     setRelationships,
     setRestrictions,
     creatingMode,
+    graphicalModeError,
+    setGraphicalModeError,
   } = useLanguageContext();
+
+  // Read when a language opens; a change of mode must not load it again.
+  const creatingModeRef = useRef(creatingMode);
+  creatingModeRef.current = creatingMode;
+  // Textual mode chosen by a fallback, not by the user: the next language
+  // opens in Graphical mode again.
+  const isFallbackRef = useRef(false);
 
   useEffect(() => {
     if (isCreatingLanguage) {
@@ -123,9 +133,16 @@ export default function LanguageDetail({
       setElements(DEFAULT_ELEMENTS);
       setRelationships(DEFAULT_RELATIONSHIPS);
       setRestrictions(DEFAULT_RESTRICTIONS);
+      setGraphicalModeError("");
+      if (isFallbackRef.current) {
+        isFallbackRef.current = false;
+        setCreatingMode(config.modeGraphicalLabel);
+      }
     }
   }, [
     isCreatingLanguage,
+    setCreatingMode,
+    setGraphicalModeError,
     setAbstractSyntax,
     setConcreteSyntax,
     setElements,
@@ -139,9 +156,34 @@ export default function LanguageDetail({
       setLanguageName(language.name || "");
       setLanguageOwner(language.ownerName || "");
       setLanguageType(capitalize(language.type));
-      setAbstractSyntax(formatCode(language.abstractSyntax || DEFAULT_SYNTAX));
-      setConcreteSyntax(formatCode(language.concreteSyntax || DEFAULT_SYNTAX));
+      const abstractSyntax = formatCode(language.abstractSyntax || {});
+      const concreteSyntax = formatCode(language.concreteSyntax || {});
+      setAbstractSyntax(abstractSyntax);
+      setConcreteSyntax(concreteSyntax);
       setSemantics(formatCode(language.semantics || DEFAULT_SYNTAX));
+      setGraphicalModeError("");
+
+      if (
+        creatingModeRef.current === config.modeGraphicalLabel ||
+        isFallbackRef.current
+      ) {
+        try {
+          const graphical = textualToGraphical(abstractSyntax, concreteSyntax);
+          setElements(graphical.elements);
+          setRelationships(graphical.relationships);
+          setRestrictions(graphical.restrictions);
+          isFallbackRef.current = false;
+          setCreatingMode(config.modeGraphicalLabel);
+        } catch (error) {
+          // Valid JSON the forms cannot show: open it as text, unchanged.
+          setElements(DEFAULT_ELEMENTS);
+          setRelationships(DEFAULT_RELATIONSHIPS);
+          setRestrictions(DEFAULT_RESTRICTIONS);
+          isFallbackRef.current = true;
+          setCreatingMode(config.modeTextualLabel);
+          setGraphicalModeError((error as Error).message);
+        }
+      }
     }
     setShowErrorMessage(false);
   }, [
@@ -153,40 +195,25 @@ export default function LanguageDetail({
     setRelationships,
     setRestrictions,
     setSemantics,
+    setCreatingMode,
+    setGraphicalModeError,
   ]);
 
-  useEffect(() => {
-    if (
-      creatingMode === config.modeGraphicalLabel &&
-      language &&
-      !isCreatingLanguage
-    ) {
-      if (abstractSyntax && concreteSyntax) {
-        const { elements, relationships, restrictions } = textualToGraphical(
-          abstractSyntax,
-          concreteSyntax
-        );
-        if (elements) {
-          setElements(elements);
-        }
-        if (relationships) {
-          setRelationships(relationships);
-        }
-        if (restrictions) {
-          setRestrictions(restrictions);
-        }
-      }
-    }
-  }, [
-    creatingMode,
-    language,
-    abstractSyntax,
-    concreteSyntax,
-    isCreatingLanguage,
-    setElements,
-    setRelationships,
-    setRestrictions,
-  ]);
+  // A form has failed: go on in Textual mode, with the changes applied so far.
+  const handleGraphicalModeCrash = (error: Error) => {
+    const textual = graphicalToTextual(
+      elements,
+      relationships,
+      restrictions,
+      abstractSyntax,
+      concreteSyntax
+    );
+    setAbstractSyntax(textual.abstractSyntax);
+    setConcreteSyntax(textual.concreteSyntax);
+    isFallbackRef.current = true;
+    setCreatingMode(config.modeTextualLabel);
+    setGraphicalModeError(error.message);
+  };
 
   const handleServiceCallback = ({ messageError }) => {
     setShowSpinner(false);
@@ -219,13 +246,15 @@ export default function LanguageDetail({
     let concreteSyntaxtoSave = concreteSyntax;
 
     if (creatingMode === config.modeGraphicalLabel) {
-      const { abstractSyntax, concreteSyntax } = graphicalToTextual(
+      const textual = graphicalToTextual(
         elements,
         relationships,
-        restrictions
+        restrictions,
+        abstractSyntax,
+        concreteSyntax
       );
-      abstractSyntaxtoSave = abstractSyntax;
-      concreteSyntaxtoSave = concreteSyntax;
+      abstractSyntaxtoSave = textual.abstractSyntax;
+      concreteSyntaxtoSave = textual.concreteSyntax;
     }
     const service = new ProjectService();
     const currentLanguage: Language = {
@@ -263,6 +292,7 @@ export default function LanguageDetail({
   };
 
   const handleModeClick = (mode: CreatingMode) => {
+    isFallbackRef.current = false;
     setCreatingMode(mode);
   };
 
@@ -358,6 +388,13 @@ export default function LanguageDetail({
               {errorMessage}
             </Alert>
           )}
+          {graphicalModeError && (
+            <Alert variant="warning" className="mb-3 mt-3">
+              This language cannot be shown in Graphical mode (
+              {graphicalModeError}). You can go on in Textual mode: nothing has
+              been removed.
+            </Alert>
+          )}
         </Row>
       </Container>
       <Tabs 
@@ -419,7 +456,11 @@ export default function LanguageDetail({
           <CreationModeButton handleModeClick={handleModeClick} />
           <br />
           {creatingMode === config.modeTextualLabel && <TextualMode />}
-          {creatingMode === config.modeGraphicalLabel && <GraphicalMode />}
+          {creatingMode === config.modeGraphicalLabel && (
+            <GraphicalModeBoundary onError={handleGraphicalModeCrash}>
+              <GraphicalMode />
+            </GraphicalModeBoundary>
+          )}
         </Tab>
         <Tab eventKey="semantics" title="Semantics" id="uncontrolled-tab" className="my-3">
           <Semantics isActive={activeTab === 'semantics'} />
