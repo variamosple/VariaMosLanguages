@@ -15,34 +15,36 @@ export default function CreationModeButton({handleModeClick}) {
     setAbstractSyntax,
     concreteSyntax,
     setConcreteSyntax,
-    creatingMode
+    creatingMode,
+    setGraphicalModeError
   } = useLanguageContext();
 
   const handleSwitchModeToGraphical = () => {
     if (abstractSyntax && concreteSyntax && creatingMode !== config.modeGraphicalLabel) {
-      const { elements, relationships, restrictions } = textualToGraphical(abstractSyntax, concreteSyntax);
-      if (elements) {
+      try {
+        const { elements, relationships, restrictions } = textualToGraphical(abstractSyntax, concreteSyntax);
         setElements(elements);
-      }
-      if (relationships) {
         setRelationships(relationships);
-      }
-      if (restrictions) {
-        setRestrictions(restrictions)
+        setRestrictions(restrictions);
+      } catch (error) {
+        setGraphicalModeError((error as Error).message);
+        return;
       }
     }
+    setGraphicalModeError("");
+    handleModeClick(config.modeGraphicalLabel);
   };
 
   const handleSwitchModeToTexual = () => {
     if (creatingMode !== config.modeTextualLabel) {
-    const {abstractSyntax, concreteSyntax} = graphicalToTextual(elements, relationships, restrictions);
-    setAbstractSyntax(abstractSyntax);
-    setConcreteSyntax(concreteSyntax);
+    const textual = graphicalToTextual(elements, relationships, restrictions, abstractSyntax, concreteSyntax);
+    setAbstractSyntax(textual.abstractSyntax);
+    setConcreteSyntax(textual.concreteSyntax);
   }}
 
     return (
       <DropdownButton size="sm" title="Mode" variant="primary" id="createLanguageDropdown">
-          <Dropdown.Item onClick={() => {handleSwitchModeToGraphical(); handleModeClick(config.modeGraphicalLabel)}}>
+          <Dropdown.Item onClick={handleSwitchModeToGraphical}>
             {config.modeGraphicalLabel}
           </Dropdown.Item>
           <Dropdown.Item onClick={() => {handleSwitchModeToTexual(); handleModeClick(config.modeTextualLabel)}}>
