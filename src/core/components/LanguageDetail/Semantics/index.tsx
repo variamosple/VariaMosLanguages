@@ -169,15 +169,8 @@ export default function Semantics({ isActive }: SemanticsProps) {
         return;
       }
 
-      // Crear nueva semántica basada en elementos actuales
-      const initialSemantics = {
-        elementTypes:[],
-        relationTypes: [],
-        elementTranslationRules: {},
-        relationTranslationRules: {},
-      };
-
-      setSemantics(JSON.stringify(initialSemantics, null, 2));
+      // Nothing is written yet: opening the tab is not a change, and the first
+      // edit writes every key (parseCurrentSemantics)
       setState({ 
         isLoading: false, 
         isInitialized: true, 
@@ -193,7 +186,7 @@ export default function Semantics({ isActive }: SemanticsProps) {
       }));
       console.error("Error processing semantics:", error);
     }
-  }, [isActive, elements, relationships, semantics, setSemantics, isValidSemantics]);
+  }, [isActive, elements, relationships, semantics, isValidSemantics]);
 
   useEffect(() => {
     if (isActive) {
