@@ -48,8 +48,8 @@
     "eject": "react-scripts eject",
     "docker:clear": "docker stop variamos-languages; docker rm variamos-languages; docker rmi variamos-languages:latest;",
     "docker:build": "docker build -t variamos-languages:latest .",
-    "docker:ci": "yarn docker:build && yarn docker:clear",
-    "docker:deploy": "yarn docker:build && docker run -d --name variamos-languages -p 3000:3000 variamos-languages:latest"
+    "docker:ci": "npm run docker:build && npm run docker:clear",
+    "docker:deploy": "npm run docker:build && docker run -d --name variamos-languages -p 3000:3000 variamos-languages:latest"
   },
   "eslintConfig": {
     "extends": [

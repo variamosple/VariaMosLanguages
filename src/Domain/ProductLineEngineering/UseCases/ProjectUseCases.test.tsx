@@ -106,10 +106,11 @@ describe('Testing ProjectUseCases', ()=>{
         projectUseCases.createLps(project,'test_productLine_name');
 
         //Act
-        let domainEngineeringModel = projectUseCases.createDomainEngineeringModel(project,'test_language_type', 0);
+        let domainEngineeringModel = projectUseCases.createDomainEngineeringModel(project,'test_language_type', 0, 'test_model_name');
 
         //Assert
-        expect(domainEngineeringModel.name).toBe('test_language_type');
+        expect(domainEngineeringModel.name).toBe('test_model_name');
+        expect(domainEngineeringModel.type).toBe('test_language_type');
         expect(domainEngineeringModel.id).toBe('c71143d6-2921-4111-9111-111111111111');
         expect(project.productLines[0].domainEngineering.models).toMatchObject([domainEngineeringModel]);
     })
@@ -120,10 +121,11 @@ describe('Testing ProjectUseCases', ()=>{
         projectUseCases.createLps(project,'test_productLine_name');
 
         //Act
-        let applicationEngineeringModel = projectUseCases.createApplicationEngineeringModel(project,'test_language_type', 0);
+        let applicationEngineeringModel = projectUseCases.createApplicationEngineeringModel(project,'test_language_type', 0, 'test_model_name');
 
         //Assert
-        expect(applicationEngineeringModel.name).toBe('test_language_type');
+        expect(applicationEngineeringModel.name).toBe('test_model_name');
+        expect(applicationEngineeringModel.type).toBe('test_language_type');
         expect(applicationEngineeringModel.id).toBe('c71143d6-2921-4111-9111-111111111111');
         expect(project.productLines[0].applicationEngineering.models).toMatchObject([applicationEngineeringModel]);
     })
@@ -134,10 +136,11 @@ describe('Testing ProjectUseCases', ()=>{
         projectUseCases.createLps(project,'test_productLine_name');
         projectUseCases.createApplication(project,'test_application_name', 0);
         //Act
-        let applicationModel = projectUseCases.createApplicationModel(project,'test_language_type', 0, 0);
+        let applicationModel = projectUseCases.createApplicationModel(project,'test_language_type', 0, 0, 'test_model_name');
 
         //Assert
-        expect(applicationModel.name).toBe('test_language_type');
+        expect(applicationModel.name).toBe('test_model_name');
+        expect(applicationModel.type).toBe('test_language_type');
         expect(applicationModel.id).toBe('c71143d6-2921-4111-9111-111111111111');
         expect(project.productLines[0].applicationEngineering.applications[0].models).toMatchObject([applicationModel]);
     })
@@ -149,10 +152,11 @@ describe('Testing ProjectUseCases', ()=>{
         projectUseCases.createApplication(project,'test_application_name', 0);
         projectUseCases.createAdaptation(project,'test_adaptation_name', 0,0);
         //Act
-        let adaptationModel = projectUseCases.createAdaptationModel(project,'test_language_type', 0, 0, 0);
+        let adaptationModel = projectUseCases.createAdaptationModel(project,'test_language_type', 0, 0, 0, 'test_model_name');
 
         //Assert
-        expect(adaptationModel.name).toBe('test_language_type');
+        expect(adaptationModel.name).toBe('test_model_name');
+        expect(adaptationModel.type).toBe('test_language_type');
         expect(adaptationModel.id).toBe('c71143d6-2921-4111-9111-111111111111');
         expect(project.productLines[0].applicationEngineering.applications[0].adaptations[0].models).toMatchObject([adaptationModel]);
     })
