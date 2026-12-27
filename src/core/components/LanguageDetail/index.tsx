@@ -1,5 +1,5 @@
 import { useSession } from "@variamosple/variamos-components";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {  Alert,Button,Form,InputGroup,ListGroup,Spinner,Container,Row } from "react-bootstrap";
 import Comment from "./Comment/Comment";
 import { capitalize, formatCode, getFormattedDate } from "./index.utils";
@@ -7,6 +7,8 @@ import ProjectService from "../../../Application/Project/ProjectService";
 import { Language } from "../../../Domain/ProductLineEngineering/Entities/Language";
 import { User } from "../../../Domain/ProductLineEngineering/Entities/User";
 import { LanguageDetailProps } from "./index.types";
+import LanguageChanges from "./LanguageChanges";
+import { listLanguageChanges } from "./listLanguageChanges";
 import config from "../LanguageManager/CreateLanguageButton/CreateLanguageButton.json";
 import {
   graphicalToTextual,
@@ -160,7 +162,7 @@ export default function LanguageDetail({
       const concreteSyntax = formatCode(language.concreteSyntax || {});
       setAbstractSyntax(abstractSyntax);
       setConcreteSyntax(concreteSyntax);
-      setSemantics(formatCode(language.semantics || DEFAULT_SYNTAX));
+      setSemantics(formatCode(language.semantics || {}));
       setGraphicalModeError("");
 
       if (
@@ -215,6 +217,39 @@ export default function LanguageDetail({
     setGraphicalModeError(error.message);
   };
 
+  // The syntaxes as "Save" sends them, in both modes
+  const getSyntaxesToSave = useCallback(
+    () =>
+      creatingMode === config.modeGraphicalLabel
+        ? graphicalToTextual(
+            elements,
+            relationships,
+            restrictions,
+            abstractSyntax,
+            concreteSyntax
+          )
+        : { abstractSyntax, concreteSyntax },
+    [creatingMode, elements, relationships, restrictions, abstractSyntax, concreteSyntax]
+  );
+
+  // What "Save" would change in the open language; undefined when it cannot be
+  // told, which never prevents from saving.
+  const changes = useMemo(() => {
+    if (!language || isCreatingLanguage) return undefined;
+    try {
+      return listLanguageChanges(language, {
+        name: languageName,
+        type: languageType,
+        ...getSyntaxesToSave(),
+        semantics,
+      });
+    } catch (error) {
+      console.error("The changes of the language cannot be listed:", error);
+      return undefined;
+    }
+  }, [language, isCreatingLanguage, languageName, languageType, getSyntaxesToSave, semantics]);
+  const hasNothingToSave = changes?.length === 0;
+
   const handleServiceCallback = ({ messageError }) => {
     setShowSpinner(false);
     setDisableSaveButton(false);
@@ -242,20 +277,7 @@ export default function LanguageDetail({
   };
 
   const handleSaveLanguage = () => {
-    let abstractSyntaxtoSave = abstractSyntax;
-    let concreteSyntaxtoSave = concreteSyntax;
-
-    if (creatingMode === config.modeGraphicalLabel) {
-      const textual = graphicalToTextual(
-        elements,
-        relationships,
-        restrictions,
-        abstractSyntax,
-        concreteSyntax
-      );
-      abstractSyntaxtoSave = textual.abstractSyntax;
-      concreteSyntaxtoSave = textual.concreteSyntax;
-    }
+    const syntaxes = getSyntaxesToSave();
     const service = new ProjectService();
     const currentLanguage: Language = {
       ...(isCreatingLanguage ? {} : { id: language?.id }),
@@ -264,8 +286,7 @@ export default function LanguageDetail({
       ...(isCreatingLanguage
         ? { stateAccept: DEFAULT_STATE_ACCEPT }
         : { stateAccept: language?.stateAccept }),
-      abstractSyntax: abstractSyntaxtoSave,
-      concreteSyntax: concreteSyntaxtoSave,
+      ...syntaxes,
       semantics,
     };
 
@@ -315,7 +336,14 @@ export default function LanguageDetail({
     setConfirmModalState({
       ...confirmationModalDefaultProps,
       show: true,
-      message: "Are you sure you want to save the language?",
+      ...(changes
+        ? {
+            title: `Save changes to "${language.name}"?`,
+            message: <LanguageChanges sections={changes} />,
+            size: "lg",
+            confirmLabel: "Save",
+          }
+        : { message: "Are you sure you want to save the language?" }),
       onConfirm: () => {
         setConfirmModalState((currentState) => ({...currentState, show: false, }));
         handleSaveLanguage();
@@ -361,7 +389,7 @@ export default function LanguageDetail({
         { (isUserWithSharedAcces || isOwner ||isLanguageDirector || isCreatingLanguage)&& (<Button
           variant="primary"
           onClick={confirmSave}
-          disabled={disableSaveButton}
+          disabled={disableSaveButton || hasNothingToSave}
         >
           Save
         </Button>)}
@@ -372,6 +400,9 @@ export default function LanguageDetail({
         >
           Share
         </Button>)}
+        { hasNothingToSave && (isUserWithSharedAcces || isOwner || isLanguageDirector) && (
+          <span className="text-muted small align-self-center ms-2">No changes to save</span>
+        )}
       </div>
       <br />
       <Container>
