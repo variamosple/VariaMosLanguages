@@ -7,27 +7,15 @@ This project contains the Languages module of the VariaMos platform.
 First you need to install the project libraries, you can do so by running the following command:
 
 ```bash
-yarn
-````
-
-or
-
-```bash
-npm i
+npm ci
 ```
 
 ## Run the project
 
-You can run the project by either running any of the following commands.
+You can run the project with the following command:
 
 ```bash
-yarn start
-```
-
-or
-
-```bash
-npm run start
+npm start
 ```
 
 ## Disable Login
