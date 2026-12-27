@@ -35,7 +35,8 @@ export default function Drawtool({ show, handleClose, xml, overlays, onXmlChange
   const xmlTab_onXmlChange =(xml: string, icon?: string, overlays?: OverlayType[]) => {
     setEditedXml(xml);
     setIcon(icon);
-    setEditedOverlays(overlays);
+    // Not given when only the drawing has changed
+    if (overlays) setEditedOverlays(overlays);
   }
 
 

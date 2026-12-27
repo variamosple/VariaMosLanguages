@@ -4,21 +4,14 @@ import { Shape } from './Shape';
 export class Line extends Shape {
   constructor(x: number, y: number, public x2: number, public y2: number, lineColor: string = '#000000') {
     super(x, y, undefined, undefined, undefined, lineColor);
+    this.hasFill = false;
   }
 
   protected drawShape(ctx: CanvasRenderingContext2D): void {
-    ctx.save();  // Guardar el contexto actual
-    ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x2, this.y2);
-
-    // Aplicar color de línea y estilo
-    ctx.strokeStyle = this.lineColor;
-    ctx.setLineDash(this.lineStyle);  // Aplicar estilo de línea
-    ctx.lineWidth = this.lineWidth;
-    ctx.stroke();
-
-    ctx.restore();  // Restaurar el contexto original
+    const outline = new Path2D();
+    outline.moveTo(this.x, this.y);
+    outline.lineTo(this.x2, this.y2);
+    this.paint(ctx, outline);
   }
 
   contains(x: number, y: number): boolean {

@@ -14,43 +14,19 @@ export class Polygon extends Shape{
   ) {
     super(x, y, undefined, undefined, fillColor, lineColor, lineStyle);
     this.points = [{ x, y }];  // El primer punto se inicializa con las coordenadas iniciales
+    this.hasFill = false;  // Painted once closed
     this.isClosed = false;  // Inicializa el polígono como abierto
     this.tempPoint = null;
   }
 
   protected drawShape(ctx: CanvasRenderingContext2D): void {
-    if (this.points.length > 1) {
-      ctx.save();  // Guardar el contexto actual
-      ctx.beginPath();
-      ctx.moveTo(this.points[0].x, this.points[0].y);
-  
-      for (let i = 1; i < this.points.length; i++) {
-        ctx.lineTo(this.points[i].x, this.points[i].y);
-      }
-  
-      // Si hay un punto temporal (para el movimiento del cursor), dibuja una línea provisional
-      if (this.tempPoint) {
-        ctx.lineTo(this.tempPoint.x, this.tempPoint.y);
-      }
-  
-      // Si el polígono está cerrado, conectar con el primer punto
-      if (this.isClosed) {
-        ctx.lineTo(this.points[0].x, this.points[0].y);
-      }
-  
-      // Aplicar colores de línea y relleno
-      ctx.strokeStyle = this.lineColor;
-      ctx.setLineDash(this.lineStyle);
-      ctx.lineWidth = this.lineWidth;
-      ctx.stroke();
-  
-      if (this.isClosed) {
-        ctx.fillStyle = this.fillColor;
-        ctx.fill();
-      }
-  
-      ctx.restore();
-    }
+    if (this.points.length < 2) return;
+    const outline = new Path2D();
+    this.points.forEach(({ x, y }) => outline.lineTo(x, y));
+    // Provisional line to the cursor
+    if (this.tempPoint) outline.lineTo(this.tempPoint.x, this.tempPoint.y);
+    if (this.isClosed) outline.closePath();
+    this.paint(ctx, outline);
   }
 
   addPoint(x: number, y: number){
@@ -70,6 +46,7 @@ export class Polygon extends Shape{
       if (distance < 10) {  // Umbral de cierre
         this.points.pop();  // Eliminar el último punto añadido
         this.isClosed = true;
+        this.hasFill = true;
       }
     }
   }
@@ -79,6 +56,9 @@ export class Polygon extends Shape{
   }
 
   contains(x: number, y: number): boolean {
+    // An open line without fill is picked on its segments
+    if (this.isNearOutline(x, y)) return true;
+    if (!this.hasFill) return false;
     // Algoritmo de ray-casting para determinar si el punto está dentro del polígono
     let inside = false;
     for (let i = 0, j = this.points.length - 1; i < this.points.length; j = i++) {
@@ -90,6 +70,18 @@ export class Polygon extends Shape{
       if (intersect) inside = !inside;
     }
     return inside;
+  }
+
+  private isNearOutline(x: number, y: number): boolean {
+    return this.points.some((end, index) => {
+      if (index === 0 && !this.isClosed) return false;
+      const start = this.points[(index || this.points.length) - 1];
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const position = ((x - start.x) * dx + (y - start.y) * dy) / (dx * dx + dy * dy || 1);
+      const t = Math.min(1, Math.max(0, position));
+      return Math.hypot(start.x + t * dx - x, start.y + t * dy - y) < 5;
+    });
   }
 
   drawResizeHandles(ctx: CanvasRenderingContext2D) {
