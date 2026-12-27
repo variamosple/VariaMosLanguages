@@ -16,6 +16,7 @@ export class BezierCurve extends Shape {
         controlPoint2?: { x: number; y: number }
     ) {
         super(x, y, undefined, undefined, undefined, lineColor);
+        this.hasFill = false;
         this.x2 = x2;
         this.y2 = y2;
         // Inicializar puntos de control en la línea
@@ -29,23 +30,14 @@ export class BezierCurve extends Shape {
     }
 
     protected drawShape(ctx: CanvasRenderingContext2D): void {
-        ctx.save();  // Guardar el contexto actual
-        ctx.beginPath();
-        ctx.moveTo(this.x, this.y);
-
-        ctx.bezierCurveTo(
+      const outline = new Path2D();
+      outline.moveTo(this.x, this.y);
+      outline.bezierCurveTo(
         this.controlPoint1.x, this.controlPoint1.y,
         this.controlPoint2.x, this.controlPoint2.y,
         this.x2, this.y2
-        );
-    
-        // Aplicar color de línea y estilo
-        ctx.strokeStyle = this.lineColor;
-        ctx.setLineDash(this.lineStyle);  // Aplicar estilo de línea
-        ctx.lineWidth = this.lineWidth;
-        ctx.stroke();
-    
-        ctx.restore();  // Restaurar el contexto original
+      );
+      this.paint(ctx, outline);
     }
 
     drawCurveHandles(ctx: CanvasRenderingContext2D): void {

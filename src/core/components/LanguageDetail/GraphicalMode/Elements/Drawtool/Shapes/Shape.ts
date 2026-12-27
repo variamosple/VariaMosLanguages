@@ -8,6 +8,9 @@ export abstract class Shape {
     lineStyle: number[];
     isSelected: boolean;
     lineWidth: number;
+    // Whether the inside and the outline are painted
+    hasFill: boolean = true;
+    hasStroke: boolean = true;
   
     constructor(
       x: number, 
@@ -30,6 +33,20 @@ export abstract class Shape {
     }
   
     protected abstract drawShape(ctx: CanvasRenderingContext2D): void;
+
+    // Paints the outline as mxGraph does: "none" is a color of its own
+    protected paint(ctx: CanvasRenderingContext2D, outline: Path2D): void {
+      if (this.hasFill && this.fillColor !== "none") {
+        ctx.fillStyle = this.fillColor;
+        ctx.fill(outline);
+      }
+      if (this.hasStroke && this.lineColor !== "none") {
+        ctx.strokeStyle = this.lineColor;
+        ctx.setLineDash(this.lineStyle);
+        ctx.lineWidth = this.lineWidth;
+        ctx.stroke(outline);
+      }
+    }
 
     // Método concreto para dibujar
     draw(ctx: CanvasRenderingContext2D): void {
@@ -89,13 +106,16 @@ export abstract class Shape {
 
     setFillColor(color: string): void {
       this.fillColor = color;
+      this.hasFill = true;
     }
 
     setLineColor(color: string): void {
       this.lineColor = color;
+      this.hasStroke = true;
     }
 
     setLineStyle(style: string | number[]) {
+      this.hasStroke = true;
       if (typeof style === "string") {
         switch (style) {
           case "dashed":
@@ -129,5 +149,6 @@ export abstract class Shape {
 
     setLineWidth(width: number): void {
       this.lineWidth = width;
+      this.hasStroke = true;
     }
 }

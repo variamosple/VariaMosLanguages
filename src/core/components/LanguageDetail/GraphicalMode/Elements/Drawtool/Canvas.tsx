@@ -6,6 +6,7 @@ import { Ellipse } from "./Shapes/Ellipse";
 import { Triangle } from "./Shapes/Triangle";
 import { Line } from "./Shapes/Line";
 import { BezierCurve } from './Shapes/BezierCurve';
+import { PathShape } from './Shapes/PathShape';
 import { ShapeCollection } from './Shapes/ShapeCollection';
 import { GeometryUtils } from './GeometryUtils';
 import { ShapeUtils } from './Shapes/ShapeUtils';
@@ -51,6 +52,16 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
   const [curveHandleIndex, setCurveHandleIndex] = useState<number | null>(null);
   const [isMovingControlPoint, setIsMovingControlPoint] = useState<boolean>(false);
   const [connectors, setConnectors] = useState<number>(0);
+  // Overlays as they were read, with their position: given back untouched
+  // unless they are moved, resized or deleted
+  const overlaySources = useRef(new Map<Overlay, { data: OverlayType; position: string }>());
+  const loadingOverlays = useRef(0);
+  const hasReportedChange = useRef(false);
+
+  const getPosition = ({ x, y, width, height }: Overlay) => [x, y, width, height].join();
+
+  const isOverlayUnchanged = (overlay: Overlay) =>
+    overlaySources.current.get(overlay)?.position === getPosition(overlay);
 
   const drawShapes = (ctx: CanvasRenderingContext2D) => {
     // Dibujar formas
@@ -165,6 +176,7 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
         
         // Crear overlay desde Base64
         const overlay = Overlay.fromBase64(overlayData.icon);
+        loadingOverlays.current++;
   
         overlay
           .then(resolvedOverlay => {
@@ -173,10 +185,17 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
               overlayData.offset_x,
               overlayData.offset_y
             );
+            overlaySources.current.set(resolvedOverlay, {
+              data: overlayData,
+              position: getPosition(resolvedOverlay)
+            });
             setOverlays((prev) => [...prev, resolvedOverlay]);
           })
           .catch(error => {
             console.error("Error creando overlay:", error);
+          })
+          .finally(() => {
+            loadingOverlays.current--;
           });
       });
     }
@@ -291,7 +310,7 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
         if (selectedShape.isOverHandle(clickX, clickY)) {
           setIsResizing(true);
       
-          if (selectedShape instanceof Polygon) {
+          if (selectedShape instanceof Polygon || selectedShape instanceof PathShape) {
             // Obtener el índice del vértice en el polígono
             const handleIndex = selectedShape.getResizeHandles().findIndex(handle => {
               return (
@@ -408,8 +427,8 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
 
      // Si se está redimensionando
     if (isResizing && selectedShape && resizeHandleIndex !== null) {
-      if (selectedShape instanceof Polygon) {
-        ShapeUtils.resizePolygon(selectedShape as Polygon, resizeHandleIndex, currentX, currentY);
+      if (selectedShape instanceof Polygon || selectedShape instanceof PathShape) {
+        ShapeUtils.resizePolygon(selectedShape, resizeHandleIndex, currentX, currentY);
         resetCanvas();
       } else{
         ShapeUtils.resizeShape(selectedShape, resizeHandleIndex, currentX, currentY);
@@ -506,12 +525,14 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
     if (isResizing) {
       setIsResizing(false);  // Terminar el redimensionamiento
       setResizeHandleIndex(null);
+      void updateXml();
       return;
     }
 
     if(isMovingControlPoint) {
       setIsMovingControlPoint(false);
       setCurveHandleIndex(null);
+      void updateXml();
       return;
     }
     
@@ -735,17 +756,30 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
     console.log("Saved JSON:", json);
   };
 
+  // Moving the mouse over the canvas is not a change: the drawing, its icon and
+  // its overlays are written again only when one of them has changed.
   const updateXml = async () => {
-    const xml = shapeCollection.toXML();
-    onScaleFactorChange(shapeCollection.getScaleFactor());
-    const icon = getIcon();
+    const areOverlaysUnchanged = loadingOverlays.current > 0 ||
+      (overlays.length === overlaySources.current.size && overlays.every(isOverlayUnchanged));
+    if (!shapeCollection.isModified() && areOverlaysUnchanged && !hasReportedChange.current) {
+      return;
+    }
+    hasReportedChange.current = true;
 
     try {
-      const overlaysData = await Promise.all(overlays.map(overlay => overlay.toJson()));
-      let json = overlaysData;
+      const xml = shapeCollection.toXML();
+      onScaleFactorChange(shapeCollection.getScaleFactor());
+      const icon = shapeCollection.shapes.length > 0 ? getIcon() : undefined;
+      if (loadingOverlays.current > 0) {
+        onXmlChange(xml, icon);
+        return;
+      }
+      const json = await Promise.all(overlays.map(overlay =>
+        isOverlayUnchanged(overlay) ? overlaySources.current.get(overlay).data : overlay.toJson()
+      ));
       onXmlChange(xml, icon, json);
     } catch (error) {
-      console.error("Error processing overlays:", error);
+      console.error("Error writing the drawing:", error);
     }
   };
 

@@ -3,6 +3,7 @@ import type { Shape } from "./Shape";
 import { Polygon } from "./Polygon"
 import { GeometryUtils } from "../GeometryUtils";
 import { BezierCurve } from "./BezierCurve";
+import { PathShape } from "./PathShape";
 
 export class ShapeUtils {
   static resizeShape(
@@ -41,7 +42,7 @@ export class ShapeUtils {
     }
   }
 
-  static resizePolygon(polygon: Polygon, handleIndex: number, newX: number, newY: number): void {
+  static resizePolygon(polygon: Polygon | PathShape, handleIndex: number, newX: number, newY: number): void {
     if (handleIndex >= 0 && handleIndex < polygon.points.length) {
         
         // Calcular la diferencia de movimiento
@@ -81,6 +82,8 @@ export class ShapeUtils {
       shape.controlPoint2.y += deltaY;
       shape.x2 += deltaX;
       shape.y2 += deltaY;
+    } else if (shape instanceof PathShape) {
+      shape.translate(deltaX, deltaY);
     } else {
       shape.x += deltaX;
       shape.y += deltaY;
