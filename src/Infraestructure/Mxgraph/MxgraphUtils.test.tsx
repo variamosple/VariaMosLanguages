@@ -1,62 +1,85 @@
-//@ts-nocheck
-import '@testing-library/jest-dom/extend-expect';
 import MxgraphUtils from "./MxgraphUtils";
-import {Model} from "../../Domain/ProductLineEngineering/Entities/Model";
-import {Element} from "../../Domain/ProductLineEngineering/Entities/Element";
-import {Relationship} from "../../Domain/ProductLineEngineering/Entities/Relationship";
-import mx from "../../UI/MxGEditor/mxgraph";
-import React from "react";
+import mx from "./mxgraph";
+import { Model } from "../../Domain/ProductLineEngineering/Entities/Model";
 
-beforeEach(() => {
-    jest.spyOn(global.Math, 'random').mockReturnValue(0.123456789);
-    jest.useFakeTimers('modern');
-    jest.setSystemTime(1655108206699);
-});
+function createGraph() {
+    return new mx.mxGraph(document.createElement("div"));
+}
 
-afterEach(() => {
-    jest.spyOn(global.Math, 'random').mockRestore();
-    jest.useRealTimers();
-})
+function createNode(uid?: string) {
+    const node = mx.mxUtils.createXmlDocument().createElement("Type");
+    if (uid) node.setAttribute("uid", uid);
+    return node;
+}
 
+function insertVertex(graph, uid?: string, parent = graph.getDefaultParent()) {
+    return graph.insertVertex(parent, null, createNode(uid), 0, 0, 40, 50);
+}
+
+function insertEdge(graph, uid: string, source, target, parent = graph.getDefaultParent()) {
+    return graph.insertEdge(parent, null, createNode(uid), source, target);
+}
+
+const model = new Model("Model Id", "Model Name", "Type");
 
 describe('Testing deleteSelection', function () {
-    test('Testing deleteSelection',()=>{
+    test('Only the selected cells are removed, with their edges', () => {
+        const graph = createGraph();
+        const kept = insertVertex(graph, "kept");
+        const removed = insertVertex(graph, "removed");
+        insertEdge(graph, "edge", kept, removed);
+        graph.setSelectionCell(removed);
 
-        // ARRANGE
-        let mxgraphUtils = new MxgraphUtils();
-        let graphContainerRef = React.createRef()
-        let element: Element[]=[]
-        let relationShip: Relationship[] = []
-        let model = new Model('Model Id','Model Name','Type',element,relationShip, "Type Engineering")
-        let graph = new mx.mxGraph(graphContainerRef.current);
-        let doc = mx.mxUtils.createXmlDocument();
-        let type = "Type"
-        let node = doc.createElement(type);
-        node.setAttribute("type", type);
-        let cell = new mx.mxCell(node,new mx.mxGeometry(0, 0, 40, 50));
+        MxgraphUtils.deleteSelection(graph, model);
 
+        expect(graph.getChildVertices(graph.getDefaultParent())).toEqual([kept]);
+        expect(graph.getChildEdges(graph.getDefaultParent())).toEqual([]);
+        expect(graph.getSelectionCells()).toEqual([]);
+    })
 
-        // ACT
-        // console.log(graph.getSelectionCells()) --> []
-        graph.addSelectionCell(cell)
-        // console.log(graph.isEnabled()) --> true
-        console.log(graph.getSelectionCells())
-        MxgraphUtils.deleteSelection(graph, model)
-        console.log(graph.getSelectionCells())
+    test('Nothing is removed from a disabled graph', () => {
+        const graph = createGraph();
+        const vertex = insertVertex(graph, "vertex");
+        graph.setSelectionCell(vertex);
+        graph.setEnabled(false);
 
-        //ASSERT
+        MxgraphUtils.deleteSelection(graph, model);
 
+        expect(graph.getChildVertices(graph.getDefaultParent())).toEqual([vertex]);
     })
 })
 
 describe('Testing findVerticeById', function () {
-    test('Testing findVerticeById',()=>{
+    test('A vertex is found at any depth, null otherwise', () => {
+        const graph = createGraph();
+        const parent = insertVertex(graph, "parent");
+        const child = insertVertex(graph, "child", parent);
 
+        expect(MxgraphUtils.findVerticeById(graph, "parent", null)).toBe(parent);
+        expect(MxgraphUtils.findVerticeById(graph, "child", null)).toBe(child);
+        expect(MxgraphUtils.findVerticeById(graph, "missing", null)).toBeNull();
     })
 })
 
 describe('Testing findEdgeById', function () {
-    test('Testing findEdgeById',()=>{
+    test('An edge is found among the edges of its parent, null otherwise', () => {
+        const graph = createGraph();
+        const source = insertVertex(graph, "source");
+        const target = insertVertex(graph, "target");
+        insertEdge(graph, "other", target, source);
+        const edge = insertEdge(graph, "edge", source, target);
 
+        expect(MxgraphUtils.findEdgeById(graph, "edge", null)).toBe(edge);
+        expect(MxgraphUtils.findEdgeById(graph, "source", null)).toBeNull();
+    })
+})
+
+describe('Testing the ids of the selection', function () {
+    test('Selected cells without uid are left out', () => {
+        const graph = createGraph();
+        graph.setSelectionCells([insertVertex(graph, "a"), insertVertex(graph), insertVertex(graph, "b")]);
+
+        expect(MxgraphUtils.GetSelectedElementsIds(graph, model)).toEqual(["a", "b"]);
+        expect(MxgraphUtils.GetSelectedRelationshipsIds(graph, model)).toEqual(["a", "b"]);
     })
 })
