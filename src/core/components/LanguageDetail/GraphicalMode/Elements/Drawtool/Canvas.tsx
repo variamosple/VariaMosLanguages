@@ -525,14 +525,14 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
     if (isResizing) {
       setIsResizing(false);  // Terminar el redimensionamiento
       setResizeHandleIndex(null);
-      updateXml();
+      void updateXml();
       return;
     }
 
     if(isMovingControlPoint) {
       setIsMovingControlPoint(false);
       setCurveHandleIndex(null);
-      updateXml();
+      void updateXml();
       return;
     }
     
@@ -766,11 +766,10 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
     }
     hasReportedChange.current = true;
 
-    const xml = shapeCollection.toXML();
-    onScaleFactorChange(shapeCollection.getScaleFactor());
-    const icon = shapeCollection.shapes.length > 0 ? getIcon() : undefined;
-
     try {
+      const xml = shapeCollection.toXML();
+      onScaleFactorChange(shapeCollection.getScaleFactor());
+      const icon = shapeCollection.shapes.length > 0 ? getIcon() : undefined;
       if (loadingOverlays.current > 0) {
         onXmlChange(xml, icon);
         return;
@@ -780,7 +779,7 @@ export default function Canvas({xml, onXmlChange, elementOverlays, scaleFactor, 
       ));
       onXmlChange(xml, icon, json);
     } catch (error) {
-      console.error("Error processing overlays:", error);
+      console.error("Error writing the drawing:", error);
     }
   };
 
