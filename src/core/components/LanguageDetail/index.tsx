@@ -26,7 +26,7 @@ import Semantics from "./Semantics";
 import ConfirmationModal, {ConfirmationModalProps, confirmationModalDefaultProps} from "../ConfirmationModal";
 import SharedUserModal from "../SharedUserModal";
 import { SharedUserTable } from "../SharedUserTable/SharedUserTable";
-import * as alertify from "alertifyjs";
+import { notify } from "../../notifications/notifications";
 import { querySharedUsers, shareLanguageWithUser, unshareLanguageWithUser } from "../../../DataProvider/Services/sharedUserService";
 import { is } from "immer/dist/internal";
 
@@ -260,7 +260,7 @@ export default function LanguageDetail({
       return;
     }
 
-    alertify.success("Language saved successfuly.");
+    notify.success("Language saved successfuly.");
     setShowErrorMessage(false);    
     setErrorMessage("");
     setEditLanguage(false);
@@ -531,7 +531,7 @@ export default function LanguageDetail({
                   setCommentContent(String());
                 } catch (error) {
                   console.error("Error saving the comment:", error);
-                  alertify.error("The comment could not be saved. Please try again.");
+                  notify.error("The comment could not be saved. Please try again.");
                 } finally {
                   setSavingComment(false);
                 }

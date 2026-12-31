@@ -12,7 +12,7 @@ import { SearchForm } from "../SearchForm";
 import { LanguagesList } from "./LanguagesList";
 import { deleteLanguage, updateLanguageStateAccept } from "../../../DataProvider/Services/languagesService";
 import ConfirmationModal from "../ConfirmationModal";
-import * as alertify from "alertifyjs";
+import { notify } from "../../notifications/notifications";
 import { stat } from "fs";
 
 
@@ -100,14 +100,14 @@ function LanguagesContainerComponent ({
       const { id } = language || {};
       const userId = user.id;
   
-      alertify.notify("Deleting language...", "info");
+      notify.info("Deleting language...");
   
       deleteLanguage(id, userId).then((response) => {
         if (response.errorCode) {
-          alertify.error("Error when trying to delete the language");
+          notify.error("Error when trying to delete the language");
         } else {
-          alertify.dismissAll();
-          alertify.success("Language deleted successfully");
+          notify.dismissAll();
+          notify.success("Language deleted successfully");
           onPageChange(currentPage);
         }
       });
@@ -116,14 +116,14 @@ function LanguagesContainerComponent ({
   const onUpdateLanguageStateAccept = (language :Language, stateAccept :string) => {
     const userId = user.id;
   
-    alertify.notify("Updating language state...", "info");
+    notify.info("Updating language state...");
   
     updateLanguageStateAccept(language.id, userId,stateAccept ).then((response) => {
       if (response.errorCode) {
-        alertify.error("Error when trying to update the language");
+        notify.error("Error when trying to update the language");
       } else {
-        alertify.dismissAll();
-        alertify.success("Language updated successfully");
+        notify.dismissAll();
+        notify.success("Language updated successfully");
         onPageChange(currentPage);
       }
     });

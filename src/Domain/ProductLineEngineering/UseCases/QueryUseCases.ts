@@ -1,7 +1,7 @@
 
 import axios from "axios";
 import ProjectService from "../../../Application/Project/ProjectService";
-import * as alertify from "alertifyjs";
+import { notify } from "../../../core/notifications/notifications";
 import { Query } from "../Entities/Query";
 
 export function runQuery(
@@ -20,14 +20,14 @@ export function runQuery(
         transactionId: projectService.generateId(),
         project: projectService.project
     }
-    alertify.success('request sent ...');
+    notify.success('request sent ...');
     return axios.post(translatorEndpoint, {data})
         .then(response => {
-            alertify.success('request successful ...');
+            notify.success('request successful ...');
             return response.data.data.content;
         })
         .catch(error => {
-            alertify.error('something went wrong ...');
+            notify.error('something went wrong ...');
             console.error(error);
             return null;
         });

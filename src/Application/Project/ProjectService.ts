@@ -1,4 +1,4 @@
-import * as alertify from "alertifyjs";
+import { notify } from "../../core/notifications/notifications";
 import { Buffer } from 'buffer';
 import { Utils } from "../../Addons/Library/Utils/Utils";
 import { Adaptation } from "../../Domain/ProductLineEngineering/Entities/Adaptation";
@@ -129,14 +129,13 @@ export default class ProjectService {
         showonscreen: function () {
           // alert(JSON.stringify(response.data.content));
           if ('error' in response.data) {
-            alertify.error(response.data.error);
+            notify.error(response.data.error);
           } else {
             if (String(response.data.content).includes("(model")) {
-              // alertify.alert("Model semantics", `${String(response.data.content)}`)
               alert(`${String(response.data.content)}`)
             }
             else {
-              alertify.success(String(response.data.content))
+              notify.success(String(response.data.content))
             };
             // document.getElementById(me.treeIdItemSelected).click();
           }
@@ -144,7 +143,7 @@ export default class ProjectService {
         updateproject: function () {
 
           if ('error' in response.data) {
-            alertify.error(response.data.error);
+            notify.error(response.data.error);
           } else {
             me.updateProject(response.data.content, me.treeIdItemSelected);
             // document.getElementById(me.treeIdItemSelected).click();
@@ -164,7 +163,7 @@ export default class ProjectService {
         }
       }
     };
-    alertify.success('request sent ...');
+    notify.success('request sent ...');
     me.languageUseCases.callExternalFuntion(callback, externalFunction);
   }
 

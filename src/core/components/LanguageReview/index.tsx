@@ -1,5 +1,5 @@
 import { useSession } from "@variamosple/variamos-components";
-import * as alertify from "alertifyjs";
+import { notify } from "../../notifications/notifications";
 import { Button, ListGroup } from "react-bootstrap";
 import { People, PersonGear } from "react-bootstrap-icons";
 import { Language } from "../../../Domain/ProductLineEngineering/Entities/Language";
@@ -41,14 +41,14 @@ export default function LanguageReview({
       setEnableReviewButton(false);
     } catch (error) {
       console.error("Error starting the review:", error);
-      alertify.error("The review could not be started. Please try again.");
+      notify.error("The review could not be started. Please try again.");
     }
   };
 
   const handleAutocompleteClick = async (user: ReviewUser) => {
     // A search by name gives no address, and a reviewer is known by it
     if (!user.email) {
-      alertify.error("To add this reviewer, type their full e-mail address.");
+      notify.error("To add this reviewer, type their full e-mail address.");
       return;
     }
 
@@ -57,7 +57,7 @@ export default function LanguageReview({
       setSelectedUsers([...selectedUsers, user]);
     } catch (error) {
       console.error("Error adding the reviewer:", error);
-      alertify.error("The reviewer could not be added. Please try again.");
+      notify.error("The reviewer could not be added. Please try again.");
     }
   };
 
